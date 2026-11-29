@@ -2,14 +2,14 @@ name: Trigger Cursor Build
 
 on:
   issues:
-    types: [labeled]
+    types: [labeled, closed]
 
 permissions:
   issues: write
 
 jobs:
   trigger-build:
-    if: github.event.label.name == 'ready-for-agent'
+    if: github.event.action == 'labeled' && github.event.label.name == 'ready-for-agent'
     runs-on: ubuntu-latest
     steps:
       - name: Call Cursor Automation webhook
@@ -61,3 +61,18 @@ jobs:
           gh issue comment "$ISSUE_NUMBER" \
             --repo "$REPO" \
             --body "Build triggered — Cursor Cloud Agent is working on #${ISSUE_NUMBER}."
+
+  cleanup-labels:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove workflow labels on close
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh issue edit "$ISSUE_NUMBER" \
+            --repo "$REPO" \
+            --remove-label "in-progress" \
+            --remove-label "ready-for-agent" || true
