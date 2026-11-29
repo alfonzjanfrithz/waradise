@@ -24,4 +24,6 @@ if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = ["**/src/modules/*/__tests__/**/*.[jt]s"];
 } else if (process.env.TEST_TYPE === "unit") {
   module.exports.testMatch = ["**/src/**/__tests__/**/*.unit.spec.[jt]s"];
+  // The backend has no unit specs yet. Keep the CI unit-test job green until some exist.
+  module.exports.passWithNoTests = true;
 }
