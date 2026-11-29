@@ -1,0 +1,63 @@
+name: Trigger Cursor Build
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  issues: write
+
+jobs:
+  trigger-build:
+    if: github.event.label.name == 'ready-for-agent'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call Cursor Automation webhook
+        env:
+          WEBHOOK_URL: ${{ secrets.CURSOR_BUILD_WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.CURSOR_BUILD_WEBHOOK_SECRET }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          TRIGGERED_BY: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+        run: |
+          PAYLOAD=$(jq -n \
+            --arg repo "$REPO" \
+            --argjson issue_number "$ISSUE_NUMBER" \
+            --arg issue_url "$ISSUE_URL" \
+            --arg issue_title "$ISSUE_TITLE" \
+            --arg triggered_by "$TRIGGERED_BY" \
+            '{repo: $repo, issue_number: $issue_number, issue_url: $issue_url, issue_title: $issue_title, triggered_by: $triggered_by}')
+
+          curl --fail-with-body -sS -X POST "$WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer $WEBHOOK_SECRET" \
+            -d "$PAYLOAD"
+
+      - name: Transition labels (ready-for-agent -> in-progress)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh label create "in-progress" \
+            --repo "$REPO" \
+            --color "fbca04" \
+            --description "Cursor Cloud Agent is working on this issue" \
+            --force
+
+          gh issue edit "$ISSUE_NUMBER" \
+            --repo "$REPO" \
+            --add-label "in-progress" \
+            --remove-label "ready-for-agent"
+
+      - name: Post bot acknowledgement comment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" \
+            --repo "$REPO" \
+            --body "Build triggered — Cursor Cloud Agent is working on #${ISSUE_NUMBER}."
