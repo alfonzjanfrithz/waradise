@@ -32,20 +32,21 @@ The script is safe to run more than once. It will:
 3. Install workspace dependencies with `pnpm install` in `store/`.
 4. Run `medusa db:migrate` (this seeds the default `MYR` currency, `Malaysia` region, and starter data).
 
-Create an admin user, then copy the publishable API key from **Settings > Publishable API Keys** into `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` in `store/apps/storefront/.env.local`:
+Create an admin user from `store/apps/backend`, then return to the repository root:
 
 ```bash
 cd store/apps/backend
 pnpm exec medusa user -e admin@example.com -p supersecret
+cd ../../..
 ```
 
-Start the backend and storefront together:
+Start the backend and storefront together from the repository root:
 
 ```bash
 ./scripts/dev.sh
 ```
 
-Or start them from `store/` after setup:
+Or, from the repository root, start them in `store/` after setup:
 
 ```bash
 cd store
@@ -54,7 +55,9 @@ pnpm dev
 
 The admin dashboard is at `http://localhost:9000/app`. The storefront is at `http://localhost:8000` (Malaysia region at `http://localhost:8000/my`).
 
-To start only the database:
+After the backend is running, copy the publishable API key from Medusa Admin (**Settings > Publishable API Keys**) into `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` in `store/apps/storefront/.env.local`.
+
+To start only the database, from the repository root:
 
 ```bash
 docker compose up -d
