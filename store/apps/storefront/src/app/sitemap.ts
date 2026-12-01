@@ -1,6 +1,6 @@
 import { sdk } from "@lib/config"
 import { listRegions } from "@lib/data/regions"
-import { getSiteOrigin, listCountryCodes } from "@lib/util/site"
+import { DEFAULT_COUNTRY_CODE, getSiteOrigin, listCountryCodes } from "@lib/util/site"
 import type { MetadataRoute } from "next"
 
 const STATIC_PATHS = [
@@ -29,26 +29,54 @@ async function listAll<T>(fetchPage: (offset: number) => Promise<Page<T>>) {
 
 type Entry = { handle?: string | null; updated_at?: string | Date | null }
 
+// CI sets SITEMAP_ALLOW_EMPTY=1 so `pnpm build` can finish when Medusa is down.
+// Any other build fails instead of publishing a catalog-less sitemap.
+async function safely<T>(label: string, promise: Promise<T>, fallback: T): Promise<T> {
+  if (process.env.SITEMAP_ALLOW_EMPTY !== "1") {
+    return promise
+  }
+
+  try {
+    return await promise
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "unknown error"
+    console.warn(`Sitemap skipped ${label}: ${message}`)
+    return fallback
+  }
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const query = { fields: "handle,updated_at", limit: PAGE_SIZE }
 
   const [origin, regions, products, categories, collections] = await Promise.all([
     getSiteOrigin(),
-    listRegions(),
-    listAll<Entry>((offset) =>
-      sdk.store.product
-        .list({ ...query, offset })
-        .then((res) => ({ items: res.products, count: res.count }))
+    safely("regions", listRegions(), []),
+    safely(
+      "products",
+      listAll<Entry>((offset) =>
+        sdk.store.product
+          .list({ ...query, offset })
+          .then((res) => ({ items: res.products, count: res.count }))
+      ),
+      []
     ),
-    listAll<Entry>((offset) =>
-      sdk.store.category
-        .list({ ...query, offset })
-        .then((res) => ({ items: res.product_categories, count: res.count }))
+    safely(
+      "categories",
+      listAll<Entry>((offset) =>
+        sdk.store.category
+          .list({ ...query, offset })
+          .then((res) => ({ items: res.product_categories, count: res.count }))
+      ),
+      []
     ),
-    listAll<Entry>((offset) =>
-      sdk.store.collection
-        .list({ ...query, offset })
-        .then((res) => ({ items: res.collections, count: res.count }))
+    safely(
+      "collections",
+      listAll<Entry>((offset) =>
+        sdk.store.collection
+          .list({ ...query, offset })
+          .then((res) => ({ items: res.collections, count: res.count }))
+      ),
+      []
     ),
   ])
 
@@ -60,7 +88,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         lastModified: item.updated_at ? new Date(item.updated_at) : undefined,
       }))
 
-  return listCountryCodes(regions).flatMap((countryCode) => {
+  const countryCodes = listCountryCodes(regions)
+  const codes = countryCodes.length ? countryCodes : [DEFAULT_COUNTRY_CODE]
+
+  return codes.flatMap((countryCode) => {
     const base = `${origin}/${countryCode}`
     return [
       ...STATIC_PATHS.map((path) => ({ url: `${base}${path}` })),

@@ -1,0 +1,45 @@
+name: Task
+description: Planned work with a goal, plan, and acceptance criteria.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the work so a teammate or coding agent can implement it without guessing.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be true when this task is done?
+      placeholder: Establish a standard local and CI workflow for the repository.
+    validations:
+      required: true
+  - type: textarea
+    id: plan
+    attributes:
+      label: Plan
+      description: Ordered steps to implement the goal.
+      placeholder: |
+        1. Add the files.
+        2. Wire them into the existing scripts.
+        3. Verify the commands locally.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Checkable conditions that define done.
+      placeholder: |
+        - [ ] The new command exits 0 on a clean checkout.
+        - [ ] CI runs the new check as its own job.
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of Scope
+      description: What this task should not include.
+      placeholder: |
+        - Production deployment.
+    validations:
+      required: false
