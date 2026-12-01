@@ -29,7 +29,13 @@ async function listAll<T>(fetchPage: (offset: number) => Promise<Page<T>>) {
 
 type Entry = { handle?: string | null; updated_at?: string | Date | null }
 
+// CI sets SITEMAP_ALLOW_EMPTY=1 so `pnpm build` can finish when Medusa is down.
+// Any other build fails instead of publishing a catalog-less sitemap.
 async function safely<T>(label: string, promise: Promise<T>, fallback: T): Promise<T> {
+  if (process.env.SITEMAP_ALLOW_EMPTY !== "1") {
+    return promise
+  }
+
   try {
     return await promise
   } catch (error) {

@@ -43,6 +43,10 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    env:
+      # sitemap.ts falls back to an empty catalog only when this is set.
+      # Production builds leave it unset and fail if the backend is unreachable.
+      SITEMAP_ALLOW_EMPTY: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
