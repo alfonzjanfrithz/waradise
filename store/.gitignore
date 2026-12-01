@@ -16,6 +16,12 @@ node_modules
 # Testing
 coverage
 
+# Playwright browse screenshots and local reports
+apps/storefront/e2e/screenshots/
+apps/storefront/test-results/
+apps/storefront/playwright-report/
+apps/storefront/blob-report/
+
 # Next.js
 **/.next/
 **/out/

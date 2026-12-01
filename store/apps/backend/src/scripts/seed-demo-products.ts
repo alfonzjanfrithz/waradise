@@ -341,13 +341,29 @@ export default async function seedDemoProducts({ container }: ExecArgs) {
     fields: ['id'],
   })
 
-  for (let start = 0; start < allProducts.length; start += INGEST_CHUNK_SIZE) {
-    const chunk = allProducts.slice(start, start + INGEST_CHUNK_SIZE)
+  try {
+    for (let start = 0; start < allProducts.length; start += INGEST_CHUNK_SIZE) {
+      const chunk = allProducts.slice(start, start + INGEST_CHUNK_SIZE)
 
-    await search.ingest({
-      name: 'product.created',
-      data: chunk.map((product) => ({ id: product.id })),
-    } as never)
+      await search.ingest({
+        name: 'product.created',
+        data: chunk.map((product) => ({ id: product.id })),
+      } as never)
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+
+    // The index is created by `db:migrate` and only becomes active when the
+    // backend starts, which is also when it seeds every product. Creating the
+    // rows still succeeded.
+    if (message.includes('no active version')) {
+      logger.warn(
+        'Search index is not active yet. Start the backend so it can index these products.'
+      )
+      return
+    }
+
+    throw error
   }
 
   logger.info(`Search index caught up for ${allProducts.length} product(s).`)
