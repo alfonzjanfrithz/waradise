@@ -143,17 +143,35 @@ ensure_env_files() {
     log "Leaving existing backend env file unchanged."
   else
     [[ -f "${BACKEND_TEMPLATE}" ]] || die "Missing ${BACKEND_TEMPLATE}."
-    cp "${BACKEND_TEMPLATE}" "${BACKEND_ENV}"
-    local jwt_secret cookie_secret
+    local jwt_secret cookie_secret backend_env_tmp
     jwt_secret="$(node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))")"
     cookie_secret="$(node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))")"
-    sed -i \
+    # Write beside the destination so the final rename stays on one filesystem.
+    # A failed replacement must not leave ${BACKEND_ENV} in place, or the next
+    # run treats the placeholder secrets as finished.
+    backend_env_tmp="$(mktemp "${BACKEND_ENV}.XXXXXX")"
+    cleanup_backend_env_tmp() {
+      rm -f "${backend_env_tmp}"
+    }
+    if ! cp "${BACKEND_TEMPLATE}" "${backend_env_tmp}"; then
+      cleanup_backend_env_tmp
+      die "Failed to copy ${BACKEND_TEMPLATE}."
+    fi
+    if ! sed -i \
       -e "s/^JWT_SECRET=replace-with-random-secret$/JWT_SECRET=${jwt_secret}/" \
       -e "s/^COOKIE_SECRET=replace-with-random-secret$/COOKIE_SECRET=${cookie_secret}/" \
-      "${BACKEND_ENV}"
-    if grep -q '^JWT_SECRET=replace-with-random-secret$' "${BACKEND_ENV}" \
-      || grep -q '^COOKIE_SECRET=replace-with-random-secret$' "${BACKEND_ENV}"; then
+      "${backend_env_tmp}"; then
+      cleanup_backend_env_tmp
       die "Failed to replace placeholder secrets in the backend env file."
+    fi
+    if grep -q '^JWT_SECRET=replace-with-random-secret$' "${backend_env_tmp}" \
+      || grep -q '^COOKIE_SECRET=replace-with-random-secret$' "${backend_env_tmp}"; then
+      cleanup_backend_env_tmp
+      die "Failed to replace placeholder secrets in the backend env file."
+    fi
+    if ! mv "${backend_env_tmp}" "${BACKEND_ENV}"; then
+      cleanup_backend_env_tmp
+      die "Failed to install the backend env file."
     fi
     log "Created backend env file with generated JWT_SECRET and COOKIE_SECRET."
   fi
