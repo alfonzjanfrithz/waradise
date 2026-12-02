@@ -1,31 +1,23 @@
-import { Github } from "@medusajs/icons";
-import { Button, Heading } from "@modules/common/components/ui";
+import { Heading } from "@modules/common/components/ui"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+
 const Hero = () => {
   return (
-    <div className="h-[75vh] w-full border-b border-ui-border-base relative bg-ui-bg-subtle">
-      <div className="absolute inset-0 z-10 flex flex-col justify-center items-center text-center small:p-32 gap-6">
-        <span>
-          <Heading
-            level="h1"
-            className="text-3xl leading-10 text-ui-fg-base font-normal"
-          >
-            Ecommerce Starter Template
-          </Heading>
-          <Heading
-            level="h2"
-            className="text-3xl leading-10 text-ui-fg-subtle font-normal"
-          >
-            Powered by Medusa and Next.js
-          </Heading>
-        </span>
-        <a href="https://github.com/medusajs/dtc-starter" target="_blank">
-          <Button variant="secondary">
-            View on GitHub <Github />
-          </Button>
-        </a>
-      </div>
+    <div className="content-container flex min-h-[75vh] flex-col items-center justify-center gap-6 border-b border-ui-border-base bg-ui-bg-subtle py-16 text-center">
+      <Heading
+        level="h1"
+        className="text-3xl leading-10 font-normal text-ui-fg-base"
+      >
+        Waradise
+      </Heading>
+      <p className="text-large-regular text-ui-fg-subtle">
+        The shop is being prepared.
+      </p>
+      <LocalizedClientLink href="/store" className="text-ui-fg-interactive">
+        Browse the store
+      </LocalizedClientLink>
     </div>
-  );
-};
+  )
+}
 
-export default Hero;
+export default Hero
