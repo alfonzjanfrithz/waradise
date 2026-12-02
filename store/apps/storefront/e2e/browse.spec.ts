@@ -18,12 +18,17 @@ async function visibleText(locator: Locator) {
 
 test("browse home, store, a product, and search", async ({ page }) => {
   await page.goto("/")
+  await expect(page).toHaveTitle("Waradise")
   await expect(
-    page.getByRole("heading", { name: "Ecommerce Starter Template" })
+    page.getByRole("heading", { name: "Waradise" })
   ).toBeVisible()
+  await expect(page.getByText("The shop is being prepared.")).toBeVisible()
+  await expect(page.getByTestId("nav-store-link")).toHaveText("Waradise")
+  await expect(page.getByText("Ecommerce Starter Template")).toHaveCount(0)
   await saveScreenshot(page, "home.png")
 
-  await page.goto("/store")
+  await page.getByRole("link", { name: "Browse the store" }).click()
+  await expect(page).toHaveURL(/\/store/)
   const list = page.getByTestId("products-list")
   const empty = page.getByTestId("no-products")
   const loadError = page.getByTestId("products-error")
